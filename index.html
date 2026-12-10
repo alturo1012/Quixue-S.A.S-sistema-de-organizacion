@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planificador del equipo</title>
+<meta name="claude:search" content="Planificador de labores diarias organizado en módulos por área: Ventas, Marketing y Ventas de tienda. Cada empleado ve solo el módulo de su área y el gerente ve todos, con un inicio que resume el avance, las actividades atrasadas y el avance por persona, y puede cargar de una vez la lista de actividades de cada área pegándola o subiendo un CSV. Cada módulo tiene un tablero de tres columnas (Pendiente, En curso, Realizada) y una vista de lista, con fotos o documentos como evidencia en cada actividad. Incluye registro de ventas y movimientos, inventario con lo vendido y lo disponible, alertas de stock bajo y carga de inventario desde Excel. Aplicación de gestión en blanco con barra lateral, paneles y tablas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><span class="logo" aria-hidden="true">PQ</span><div><b>Planificador</b><small>Qixue · Equipos</small></div></div>
+  <nav class="navs" id="nav" aria-label="Módulos"></nav>
+  <div class="sidefoot" id="sideFoot">Cargando…</div>
+</aside>
+<div class="main">
+  <header class="top">
+    <div><h1 id="tTit">Planificador</h1><p id="tSub">Labores diarias de Ventas, Marketing y Ventas de tienda</p></div>
+    <div class="hi"><span id="hola"></span><span class="chip" id="rolChip" hidden></span></div>
+  </header>
+  <main class="content" id="content"><section class="panel"><p class="empty">Cargando actividades…</p></section></main>
+  <footer class="foot"><span>Planificador de equipo · Qixue</span><span id="fEst">v2.0</span></footer>
+</div>
+
+<!-- Crear o editar una actividad (js/actividad.js) -->
+<dialog id="dlg">
+  <form id="frm" novalidate>
+    <h2 id="dlgT">Nueva actividad</h2>
+    <label class="fld">Actividad
+      <input id="iTit" required maxlength="140" placeholder="Ej.: Llamar a clientes con cotización abierta">
+    </label>
+    <div class="two">
+      <label class="fld">Área
+        <select id="iEq"><option value="ventas">Ventas</option><option value="marketing">Marketing</option><option value="tienda">Ventas de tienda</option></select>
+      </label>
+      <label class="fld">Responsable
+        <input id="iResp" list="gente" maxlength="60" placeholder="Nombre">
+      </label>
+    </div>
+    <div class="two">
+      <label class="fld">Fecha
+        <input id="iFec" type="date">
+      </label>
+      <label class="fld">Estado
+        <select id="iEst"><option value="pendiente">Pendiente</option><option value="curso">En curso</option><option value="hecha">Realizada</option></select>
+      </label>
+    </div>
+    <label class="fld">Notas
+      <textarea id="iNota" rows="3" maxlength="600" placeholder="Detalle, cliente, resultado…"></textarea>
+    </label>
+    <div class="evid">
+      <div class="ev-h"><span class="lbl">Evidencias</span>
+        <label class="btn" id="evAdd">Adjuntar fotos o PDF<input id="evFile" type="file" multiple accept="image/*,application/pdf" hidden></label></div>
+      <div id="evList" class="ev-list"></div>
+      <p class="hint" id="evMsg"></p>
+      <p class="hint" id="evNo" hidden>Tu acceso no permite subir archivos. Pide al dueño de la página acceso de Colaborador.</p>
+    </div>
+    <p class="empty" id="err" hidden style="color:var(--late);padding:0;text-align:left">Escribe el nombre de la actividad.</p>
+    <div class="acts">
+      <button class="btn del sp" id="bDel" type="button">Eliminar</button>
+      <button class="btn" id="bCan" type="button">Cancelar</button>
+      <button class="btn pri" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Carga de la lista de actividades de un área (js/importar.js) -->
+<dialog id="dlgI" class="ancho">
+  <form id="frmI" novalidate>
+    <h2>Cargar actividades</h2>
+    <p class="imp-ayuda">Escribe o pega una actividad por línea. Si quieres, agrega responsable, fecha y notas separados por punto y coma:
+      <code>Actividad ; Responsable ; Fecha ; Notas</code>. También puedes subir un archivo CSV o TXT con esas columnas.</p>
+    <div class="two">
+      <label class="fld">Área
+        <select id="mEq"><option value="ventas">Ventas</option><option value="marketing">Marketing</option><option value="tienda">Ventas de tienda</option></select>
+      </label>
+      <label class="fld">Fecha si la línea no trae
+        <input id="mFec" type="date">
+      </label>
+    </div>
+    <div class="two">
+      <label class="fld">Responsable si la línea no trae
+        <input id="mResp" maxlength="60" placeholder="Opcional">
+      </label>
+      <label class="fld">Archivo CSV o TXT
+        <input id="mFile" class="file" type="file" accept=".csv,.txt,.tsv,.xlsx,.xls,text/csv,text/plain">
+      </label>
+    </div>
+    <label class="fld">Lista de actividades
+      <textarea id="mTxt" rows="7" placeholder="Llamar a clientes con cotización abierta ; Laura Gómez ; 10/12/2026&#10;Actualizar el registro de ventas de la semana&#10;Visita comercial a cliente nuevo ; Andrés Ruiz"></textarea>
+    </label>
+    <p class="imp-res" id="mRes"></p>
+    <div class="imp-prev" id="mPrev" hidden></div>
+    <div class="acts">
+      <button class="btn" id="mCan" type="button">Cancelar</button>
+      <button class="btn pri" id="mOk" type="submit" disabled>Cargar actividades</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Asignar área a cada persona (js/personas.js) -->
+<dialog id="dlgP">
+  <div class="pp">
+    <h2>Personas y áreas</h2>
+    <p class="sub">Cada persona aparece aquí cuando abre la página por primera vez. Asígnale su área y solo verá ese módulo. Con «Gerencia» ve todos los módulos.</p>
+    <div id="plist" class="plist"></div>
+    <div class="acts"><button class="btn pri" id="bPC" type="button">Listo</button></div>
+  </div>
+</dialog>
+<!-- Producto del inventario (js/inventario.js) -->
+<dialog id="dlgPr">
+  <form id="frmPr" novalidate>
+    <h2 id="prT">Producto</h2>
+    <p class="imp-res" id="prStock"></p>
+    <div class="two">
+      <label class="fld">Código / SKU<input id="prSku" maxlength="40" placeholder="Ej.: CAM-001"></label>
+      <label class="fld">Producto<input id="prNom" maxlength="120" placeholder="Nombre del producto"></label>
+    </div>
+    <div class="two">
+      <label class="fld">Categoría<input id="prCat" maxlength="60" placeholder="Opcional"></label>
+      <label class="fld">Unidad<input id="prUni" maxlength="20" placeholder="und, caja, kg…"></label>
+    </div>
+    <div class="two">
+      <label class="fld">Precio de venta<input id="prPre" inputmode="decimal" placeholder="0"></label>
+      <label class="fld">Stock mínimo (alerta)<input id="prMin" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <label class="fld" id="prIniW">Stock inicial<input id="prIni" inputmode="decimal" placeholder="0"></label>
+    <div id="prMovs"></div>
+    <p class="imp-res err" id="prErr" hidden></p>
+    <div class="acts">
+      <button class="btn" id="prCan" type="button">Cerrar</button>
+      <button class="btn pri" id="prOk" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Movimiento de inventario: venta, entrada, devolución o ajuste (js/inventario.js) -->
+<dialog id="dlgMv">
+  <form id="frmMv" novalidate>
+    <h2>Registrar movimiento</h2>
+    <div class="two">
+      <label class="fld">Tipo<select id="mvTipo"></select></label>
+      <label class="fld">Fecha<input id="mvFec" type="date"></label>
+    </div>
+    <label class="fld">Producto<input id="mvProd" list="prodList" placeholder="Código o nombre del producto" autocomplete="off"></label>
+    <p class="hint" id="mvHint" style="margin:-6px 0 0"></p>
+    <div class="two">
+      <label class="fld" id="mvCantL">Cantidad <input id="mvCant" inputmode="decimal" placeholder="0"></label>
+      <label class="fld" id="mvPreW">Precio unitario<input id="mvPre" inputmode="decimal" placeholder="Precio"></label>
+    </div>
+    <div class="two">
+      <label class="fld" id="mvAreaW">Área<select id="mvArea"><option value="tienda">Ventas de tienda</option><option value="ventas">Ventas</option></select></label>
+      <label class="fld">Responsable<input id="mvResp" maxlength="60"></label>
+    </div>
+    <label class="fld">Nota<input id="mvNota" maxlength="160" placeholder="Cliente, proveedor, motivo…"></label>
+    <p class="imp-res err" id="mvErr" hidden></p>
+    <div class="acts">
+      <button class="btn" id="mvCan" type="button">Cancelar</button>
+      <button class="btn pri" id="mvOk" type="submit">Registrar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Carga de Excel del inventario (js/excel.js) -->
+<dialog id="dlgX" class="ancho">
+  <form id="frmX" novalidate>
+    <h2>Actualizar inventario desde Excel</h2>
+    <p class="imp-ayuda">Sube un archivo <code>.xlsx</code>, <code>.xls</code> o <code>.csv</code> con encabezados en la primera fila:
+      <code>Código</code> <code>Producto</code> <code>Categoría</code> <code>Unidad</code> <code>Stock</code> <code>Mínimo</code> <code>Precio</code>. Solo «Producto» o «Código» son obligatorios.</p>
+    <div class="two">
+      <label class="fld">Qué trae la columna Stock
+        <select id="xModo"><option value="reemplaza">El stock actual contado (reemplaza)</option><option value="suma">Unidades que llegaron (se suman)</option></select>
+      </label>
+      <label class="fld">Archivo<input id="xFile" class="file" type="file" accept=".xlsx,.xls,.csv,.txt"></label>
+    </div>
+    <label class="fld" id="xHojaW" hidden>Hoja<select id="xHoja"></select></label>
+    <p class="imp-res" id="xRes"></p>
+    <div class="imp-prev" id="xPrev" hidden></div>
+    <div class="acts">
+      <button class="btn" id="xCan" type="button">Cancelar</button>
+      <button class="btn pri" id="xOk" type="submit" disabled>Actualizar inventario</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Anular un movimiento (js/registro.js) -->
+<dialog id="dlgAn">
+  <div class="pp">
+    <h2>¿Anular este movimiento?</h2>
+    <p class="sub" id="anTxt"></p>
+    <div class="acts"><button class="btn" id="anCan" type="button">Cancelar</button><button class="btn del" id="anOk" type="button">Anular</button></div>
+  </div>
+</dialog>
+
+<!-- Ver una foto de evidencia (js/evidencias.js) -->
+<dialog id="dlgImg" class="ancho">
+  <div class="pp">
+    <div class="ph" style="margin:0"><h2 id="imgT" style="overflow-wrap:anywhere"></h2><button class="btn" id="imgC" type="button">Cerrar</button></div>
+    <img id="imgV" alt="" style="max-width:100%;max-height:70vh;object-fit:contain;border-radius:8px;background:var(--soft)">
+  </div>
+</dialog>
+<datalist id="gente"></datalist>
+<datalist id="prodList"></datalist>
+<div class="toast" id="toast" role="status"><span id="tTxt"></span><button id="tBtn" type="button">Deshacer</button></div>
+
+<!-- Lógica, en orden de dependencia -->
+<script src="js/util.js"></script>
+<script src="js/estado.js"></script>
+<script src="js/ejemplos.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/vistas.js"></script>
+<script src="js/actividad.js"></script>
+<script src="js/importar.js"></script>
+<script src="js/personas.js"></script>
+<script src="js/evidencias.js"></script>
+<script src="js/inventario.js"></script>
+<script src="js/registro.js"></script>
+<script src="js/excel.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
