@@ -7,6 +7,6 @@
 // Si los dos campos quedan vacíos, la página funciona como antes: dentro de Claude usa su base
 // de datos y fuera de Claude guarda en el navegador (modo local con datos de ejemplo).
 window.QIXUE_SUPABASE = {
-  url: 'https://ispeclmcdmcdsxahbgop.supabase.co',
+  url: 'https://ispeclmcdmcdsxahbgop.supabase.co/rest/v1/',
   anonKey: 'sb_publishable_9yEpMRasPwhFPUNf0QEY1Q_MDKYSOgT'
 };
